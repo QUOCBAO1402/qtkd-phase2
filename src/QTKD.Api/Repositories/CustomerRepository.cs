@@ -27,4 +27,29 @@ public class CustomerRepository : ICustomerRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(customer => customer.Id == id);
     }
+
+    public Task<Customer?> GetByIdTrackedAsync(int id)
+    {
+        return db.Customers
+            .FirstOrDefaultAsync(customer => customer.Id == id);
+    }
+
+    public Task<bool> ExistsByCodeAsync(string customerCode, int? excludeId = null)
+    {
+        string normalized = customerCode.Trim().ToLower();
+        return db.Customers.AnyAsync(c =>
+            c.CustomerCode.ToLower() == normalized &&
+            (!excludeId.HasValue || c.Id != excludeId.Value));
+    }
+
+    public async Task AddAsync(Customer customer)
+    {
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+    }
+
+    public Task SaveChangesAsync()
+    {
+        return db.SaveChangesAsync();
+    }
 }

@@ -28,9 +28,36 @@ public class PriceListsController : ControllerBase
         PriceListResponse? priceList = await service.GetByIdAsync(id);
         if (priceList == null)
         {
-            return NotFound(new { message = $"Không tìm thấy bảng giá có Id = {id}." });
+            return NotFound(new
+            {
+                statusCode = 404,
+                errorCode = "NOT_FOUND",
+                message = $"Không tìm thấy bảng giá có Id = {id}.",
+                errors = Array.Empty<string>()
+            });
         }
 
         return Ok(priceList);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<PriceListResponse>> Create(CreatePriceListRequest input)
+    {
+        PriceListResponse created = await service.CreatePriceListAsync(input);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+    }
+
+    [HttpGet("{id:int}/items")]
+    public async Task<ActionResult<List<PriceItemResponse>>> GetItems(int id)
+    {
+        List<PriceItemResponse> items = await service.GetItemsAsync(id);
+        return Ok(items);
+    }
+
+    [HttpPost("{id:int}/items")]
+    public async Task<ActionResult<PriceItemResponse>> AddItem(int id, CreatePriceItemRequest input)
+    {
+        PriceItemResponse created = await service.AddItemAsync(id, input);
+        return CreatedAtAction(nameof(GetItems), new { id }, created);
     }
 }

@@ -16,4 +16,5 @@ public class Contract
     public DateTime CreatedAt { get; set; }
 
     public Customer? Customer { get; set; }
+    public ICollection<ContractSubmission> Submissions { get; set; } = new List<ContractSubmission>();
 }

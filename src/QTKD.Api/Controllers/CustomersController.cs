@@ -28,9 +28,29 @@ public class CustomersController : ControllerBase
         CustomerResponse? customer = await service.GetByIdAsync(id);
         if (customer == null)
         {
-            return NotFound(new { message = $"Không tìm thấy khách hàng có Id = {id}." });
+            return NotFound(new
+            {
+                statusCode = 404,
+                errorCode = "NOT_FOUND",
+                message = $"Không tìm thấy khách hàng có Id = {id}.",
+                errors = Array.Empty<string>()
+            });
         }
 
         return Ok(customer);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<CustomerResponse>> Create(CustomerRequest input)
+    {
+        CustomerResponse created = await service.CreateAsync(input);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<CustomerResponse>> Update(int id, CustomerRequest input)
+    {
+        CustomerResponse updated = await service.UpdateAsync(id, input);
+        return Ok(updated);
     }
 }

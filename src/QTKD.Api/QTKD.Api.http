@@ -1,25 +1,197 @@
 @QTKD.Api_HostAddress = http://localhost:5095
 
-### Lấy danh sách khách hàng (endpoint bắt buộc TH5)
+### =====================================================
+### 1. CUSTOMER APIs
+### =====================================================
+
+### 1.1 Lấy danh sách khách hàng
 GET {{QTKD.Api_HostAddress}}/api/customers
 Accept: application/json
 
-### Lấy chi tiết khách hàng theo Id
-GET {{QTKD.Api_HostAddress}}/api/customers/1
+### 1.2 Tạo khách hàng mới (thành công - 201)
+POST {{QTKD.Api_HostAddress}}/api/customers
+Content-Type: application/json
+
+{
+  "customerCode": "KH-TL03",
+  "name": "Công ty Cổ phần Logistics Tân Lập",
+  "taxCode": "0315556677",
+  "address": "88 Võ Văn Kiệt, Quận 1, TP.HCM",
+  "representative": "Lê Quốc Tân",
+  "contactInfo": "contact@tanlaplogistics.vn - 0903112233",
+  "status": "Active"
+}
+
+### 1.3 Tạo khách hàng thiếu trường bắt buộc (thất bại - 400)
+POST {{QTKD.Api_HostAddress}}/api/customers
+Content-Type: application/json
+
+{
+  "customerCode": "",
+  "name": "",
+  "taxCode": "",
+  "status": "Active"
+}
+
+### 1.4 Cập nhật khách hàng
+PUT {{QTKD.Api_HostAddress}}/api/customers/1
+Content-Type: application/json
+
+{
+  "customerCode": "KH-MP01",
+  "name": "Công ty Minh Phát",
+  "taxCode": "0312456789",
+  "address": "120 Nguyễn Văn Linh, Quận 7, TP.HCM",
+  "representative": "Nguyễn Minh Phát",
+  "contactInfo": "minhphat@minhphatlogistics.vn - 0909123456",
+  "status": "Active"
+}
+
+### =====================================================
+### 2. CONTRACT & US03 DEMO FLOW
+### =====================================================
+
+### 2.1 Tạo Contract ở trạng thái Draft nhưng THIẾU attachmentUrl (201)
+POST {{QTKD.Api_HostAddress}}/api/contracts
+Content-Type: application/json
+
+{
+  "contractNo": "HD-2026-099",
+  "customerId": 1,
+  "startDate": "2026-12-10",
+  "endDate": "2027-12-09",
+  "value": 320000000,
+  "paymentTerms": "Thanh toán trong 15 ngày kể từ ngày xuất hóa đơn.",
+  "serviceTerms": "Dịch vụ bốc xếp container và lưu kho tại cảng ABC.",
+  "attachmentUrl": null
+}
+
+### 2.2 Thử vi phạm CTR-03: tạo thẳng Approved (409)
+POST {{QTKD.Api_HostAddress}}/api/contracts
+Content-Type: application/json
+
+{
+  "contractNo": "HD-2026-BAD",
+  "customerId": 1,
+  "startDate": "2026-12-10",
+  "endDate": "2027-12-09",
+  "value": 100000000,
+  "status": "Approved"
+}
+
+### 2.3 Thử gửi duyệt khi thiếu tệp đính kèm -> CTR-02 thất bại (400), vẫn là Draft
+POST {{QTKD.Api_HostAddress}}/api/contracts/1/submit
+Content-Type: application/json
+Idempotency-Key: demo-key-fail-01
+X-User-Role: SalesStaff
+
+{
+  "comment": "Thử gửi khi chưa có tệp đính kèm"
+}
+
+### 2.4 Thử gửi duyệt với quyền không hợp lệ -> AC01 thất bại (403)
+POST {{QTKD.Api_HostAddress}}/api/contracts/1/submit
+Content-Type: application/json
+X-User-Role: Viewer
+
+{
+  "comment": "Người xem thử gửi duyệt"
+}
+
+### 2.5 Cập nhật hợp đồng Draft để bổ sung tệp đính kèm -> CTR-01 hợp lệ (200)
+PUT {{QTKD.Api_HostAddress}}/api/contracts/1
+Content-Type: application/json
+
+{
+  "contractNo": "HD-2026-018",
+  "customerId": 1,
+  "startDate": "2026-12-01",
+  "endDate": "2027-11-30",
+  "value": 450000000,
+  "paymentTerms": "Thanh toán chuyển khoản trong vòng 15 ngày kể từ ngày xuất hóa đơn.",
+  "serviceTerms": "Cung cấp dịch vụ bốc xếp container và lưu kho hàng hóa tại cảng ABC.",
+  "attachmentUrl": "https://docs.abc-port.vn/contracts/HD-2026-018-signed-draft.pdf"
+}
+
+### 2.6 Gửi duyệt lại sau khi đủ điều kiện -> AC04 thành công (200 -> PendingApproval)
+POST {{QTKD.Api_HostAddress}}/api/contracts/1/submit
+Content-Type: application/json
+Idempotency-Key: submit-hd-2026-018-v1
+X-User-Role: SalesStaff
+
+{
+  "comment": "Đã bổ sung đầy đủ hồ sơ, kính trình duyệt."
+}
+
+### 2.7 Gửi lặp cùng Idempotency-Key -> AC05 trả kết quả cũ, không tạo trùng (200, isDuplicate=true)
+POST {{QTKD.Api_HostAddress}}/api/contracts/1/submit
+Content-Type: application/json
+Idempotency-Key: submit-hd-2026-018-v1
+X-User-Role: SalesStaff
+
+{
+  "comment": "Gửi lặp cùng key"
+}
+
+### 2.8 Gửi lặp không dùng key cũ -> AC05/AC02 bị từ chối (409)
+POST {{QTKD.Api_HostAddress}}/api/contracts/1/submit
+Content-Type: application/json
+X-User-Role: SalesStaff
+
+{
+  "comment": "Gửi lặp lần 2"
+}
+
+### 2.9 Kiểm tra lịch sử gửi duyệt (chỉ có đúng 1 bản ghi)
+GET {{QTKD.Api_HostAddress}}/api/contracts/1/submissions
 Accept: application/json
 
-### Lấy danh sách hợp đồng
-GET {{QTKD.Api_HostAddress}}/api/contracts
-Accept: application/json
+### 2.10 Thử sửa hợp đồng khi đã ở PendingApproval -> CTR-01 bị từ chối (409)
+PUT {{QTKD.Api_HostAddress}}/api/contracts/1
+Content-Type: application/json
 
-### Lấy chi tiết hợp đồng theo Id (endpoint bắt buộc TH5)
-GET {{QTKD.Api_HostAddress}}/api/contracts/1
-Accept: application/json
+{
+  "contractNo": "HD-2026-018",
+  "customerId": 1,
+  "startDate": "2026-12-01",
+  "endDate": "2027-11-30",
+  "value": 999000000,
+  "paymentTerms": "Cố tình sửa sau khi gửi duyệt",
+  "serviceTerms": "Cố tình sửa",
+  "attachmentUrl": "https://docs.abc-port.vn/contracts/HD-2026-018-signed-draft.pdf"
+}
 
-### Kiểm tra trả 404 khi hợp đồng không tồn tại
-GET {{QTKD.Api_HostAddress}}/api/contracts/999
-Accept: application/json
+### =====================================================
+### 3. PRICING APIs
+### =====================================================
 
-### Lấy danh sách bảng giá kèm hạng mục dịch vụ (PriceItem)
+### 3.1 Lấy danh sách bảng giá
 GET {{QTKD.Api_HostAddress}}/api/pricelists
+Accept: application/json
+
+### 3.2 Tạo bảng giá mới (201)
+POST {{QTKD.Api_HostAddress}}/api/pricelists
+Content-Type: application/json
+
+{
+  "name": "Bảng giá vận chuyển nội cảng Q1/2027",
+  "customerId": 1,
+  "effectiveDate": "2027-01-01",
+  "endDate": "2027-03-31",
+  "status": "Effective"
+}
+
+### 3.3 Thêm PriceItem vào bảng giá Id = 1 (201)
+POST {{QTKD.Api_HostAddress}}/api/pricelists/1/items
+Content-Type: application/json
+
+{
+  "serviceCode": "VC-CONT40",
+  "serviceName": "Vận chuyển container 40 feet nội cảng",
+  "unit": "Container",
+  "unitPrice": 1850000
+}
+
+### 3.4 Xem danh sách PriceItem theo bảng giá Id = 1
+GET {{QTKD.Api_HostAddress}}/api/pricelists/1/items
 Accept: application/json

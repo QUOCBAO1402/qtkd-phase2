@@ -13,6 +13,7 @@ public class QtkdDbContext : DbContext
     public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<PriceList> PriceLists => Set<PriceList>();
     public DbSet<PriceItem> PriceItems => Set<PriceItem>();
+    public DbSet<ContractSubmission> ContractSubmissions => Set<ContractSubmission>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -52,6 +53,30 @@ public class QtkdDbContext : DbContext
                 .WithMany(customer => customer.Contracts)
                 .HasForeignKey(c => c.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ContractSubmission>(entity =>
+        {
+            entity.ToTable("ContractSubmissions");
+            entity.HasKey(s => s.Id);
+
+            entity.Property(s => s.ApprovalId).IsRequired().HasMaxLength(50);
+            entity.Property(s => s.IdempotencyKey).HasMaxLength(100);
+            entity.Property(s => s.Comment).HasMaxLength(500);
+            entity.Property(s => s.SubmittedBy).IsRequired().HasMaxLength(100);
+            entity.Property(s => s.FromStatus).IsRequired().HasMaxLength(30);
+            entity.Property(s => s.ToStatus).IsRequired().HasMaxLength(30);
+            entity.Property(s => s.SubmittedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasIndex(s => s.ApprovalId).IsUnique();
+            entity.HasIndex(s => new { s.ContractId, s.IdempotencyKey })
+                .IsUnique()
+                .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
+            entity.HasOne(s => s.Contract)
+                .WithMany(contract => contract.Submissions)
+                .HasForeignKey(s => s.ContractId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<PriceList>(entity =>

@@ -1,6 +1,6 @@
--- Script SQL đối chiếu nhanh schema và dữ liệu mẫu TH5 trong PostgreSQL (database: qtkd_db)
+-- Script SQL đối chiếu nhanh schema và dữ liệu trong PostgreSQL (database: qtkd_db)
 
--- 1. Kiểm tra danh sách bảng đã tạo bởi EF Core Migration
+-- 1. Kiểm tra danh sách bảng đã tạo bởi EF Core Migrations
 SELECT table_name
 FROM information_schema.tables
 WHERE table_schema = 'public'
@@ -25,8 +25,9 @@ WHERE tc.table_schema = 'public'
   AND tc.constraint_type IN ('PRIMARY KEY', 'FOREIGN KEY')
 ORDER BY tc.table_name, tc.constraint_type;
 
--- 3. Kiểm tra dữ liệu mẫu đã seed
+-- 3. Kiểm tra dữ liệu các bảng nghiệp vụ & lịch sử gửi duyệt (TH5 + TH6)
 SELECT * FROM "Customers" ORDER BY "Id";
 SELECT * FROM "Contracts" ORDER BY "Id";
+SELECT * FROM "ContractSubmissions" ORDER BY "Id";
 SELECT * FROM "PriceLists" ORDER BY "Id";
 SELECT * FROM "PriceItems" ORDER BY "Id";
