@@ -34,7 +34,7 @@ public class ContractService : IContractService
             ? ContractStatuses.Draft
             : input.Status.Trim();
 
-        // CTR-03: Cấm tạo thẳng hợp đồng ở trạng thái Approved
+        // CTR-03: Cam tao thang hop dong o trang thai Approved
         if (string.Equals(requestedStatus, ContractStatuses.Approved, StringComparison.OrdinalIgnoreCase))
         {
             throw new ConflictException(
@@ -88,7 +88,7 @@ public class ContractService : IContractService
             throw new NotFoundException($"Không tìm thấy hợp đồng có Id = {id}.");
         }
 
-        // CTR-01: Chỉ cho phép chỉnh sửa hợp đồng ở Draft hoặc RevisionRequested
+        // CTR-01: Chi cho phep sua hop dong o Draft hoac RevisionRequested
         if (!ContractBusinessRules.CanEdit(contract.Status))
         {
             throw new ConflictException(
@@ -96,7 +96,7 @@ public class ContractService : IContractService
                 $"Theo CTR-01, không được chỉnh sửa hợp đồng đang ở trạng thái '{contract.Status}'. Chỉ được sửa khi hợp đồng ở trạng thái Draft hoặc RevisionRequested.");
         }
 
-        // CTR-03: Kiểm tra nếu client cố tình đổi trạng thái trực tiếp qua PUT
+        // CTR-03: Chan client doi trang thai truc tiep qua PUT
         if (!string.IsNullOrWhiteSpace(input.Status))
         {
             string requestedStatus = input.Status.Trim();
@@ -147,7 +147,7 @@ public class ContractService : IContractService
         string? idempotencyKey,
         string? userRole)
     {
-        // AC01: Kiểm tra quyền gửi hợp đồng trình duyệt (mô phỏng qua header X-User-Role)
+        // AC01: Kiem tra quyen gui duyet qua header X-User-Role
         if (!ContractBusinessRules.CanSubmitRole(userRole))
         {
             throw new ForbiddenException(
@@ -163,7 +163,7 @@ public class ContractService : IContractService
 
         string? normalizedKey = NormalizeOptionalText(idempotencyKey);
 
-        // AC05: Nếu gửi lặp cùng Idempotency-Key đã xử lý, trả lại kết quả cũ và không tạo bản ghi trùng
+        // AC05: Neu gui lap cung Idempotency-Key thi tra ket qua cu, khong tao ban ghi trung
         if (normalizedKey != null)
         {
             ContractSubmission? existingSubmission = contract.Submissions
@@ -184,7 +184,7 @@ public class ContractService : IContractService
             }
         }
 
-        // AC02 & AC05: Hợp đồng đã ở PendingApproval thì từ chối gửi lặp, không tạo thêm lượt xử lý trùng
+        // AC02 & AC05: Hop dong da o PendingApproval thi tu choi gui lap
         if (string.Equals(contract.Status, ContractStatuses.PendingApproval, StringComparison.OrdinalIgnoreCase))
         {
             throw new ConflictException(
@@ -192,7 +192,7 @@ public class ContractService : IContractService
                 $"Hợp đồng '{contract.ContractNo}' đã được gửi trình duyệt (PendingApproval). Không thể tạo thêm lượt trình duyệt trùng lặp.");
         }
 
-        // AC02: Hợp đồng không ở trạng thái Draft thì từ chối
+        // AC02: Chi gui duyet khi hop dong dang o Draft
         if (!ContractBusinessRules.CanSubmitState(contract.Status))
         {
             throw new ConflictException(
@@ -200,7 +200,7 @@ public class ContractService : IContractService
                 $"Không thể gửi trình duyệt hợp đồng đang ở trạng thái '{contract.Status}'. Chỉ được gửi khi hợp đồng ở trạng thái Draft.");
         }
 
-        // AC03 & CTR-02: Kiểm tra đầy đủ điều kiện gửi duyệt (Customer Active, ngày hiệu lực, giá trị, nội dung & tệp bắt buộc)
+        // AC03 & CTR-02: Kiem tra du khach hang Active, ngay hieu luc, gia tri, noi dung va tep bat buoc
         List<string> unmetConditions = ContractBusinessRules.ValidateCtr02ForSubmit(contract);
         if (unmetConditions.Count > 0)
         {
@@ -210,7 +210,7 @@ public class ContractService : IContractService
                 unmetConditions);
         }
 
-        // AC04 & CTR-03: Chuyển sang PendingApproval (không bao giờ chuyển thẳng Approved) và ghi nhận bản ghi mô phỏng phê duyệt
+        // AC04 & CTR-03: Doi sang PendingApproval va luu ban ghi mo phong phe duyet
         DateTime now = DateTime.UtcNow;
         string normalizedRole = string.IsNullOrWhiteSpace(userRole) ? "SalesStaff" : userRole.Trim();
         string approvalId = $"APR-{now:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";

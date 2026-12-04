@@ -10,45 +10,34 @@ public static class ContractBusinessRules
         "Admin"
     };
 
-    /// <summary>
-    /// AC01: Kiểm tra quyền gửi hợp đồng trình duyệt (mô phỏng qua vai trò).
-    /// </summary>
+    // AC01: Kiem tra quyen gui hop dong trinh duyet (mo phong qua vai tro)
     public static bool CanSubmitRole(string? role)
     {
         string normalized = string.IsNullOrWhiteSpace(role) ? "SalesStaff" : role.Trim();
         return AllowedSubmitRoles.Contains(normalized);
     }
 
-    /// <summary>
-    /// CTR-01: Chỉ cho phép chỉnh sửa hợp đồng ở trạng thái Draft hoặc RevisionRequested.
-    /// </summary>
+    // CTR-01: Chi cho phep sua hop dong o trang thai Draft hoac RevisionRequested
     public static bool CanEdit(string status)
     {
         return string.Equals(status, ContractStatuses.Draft, StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, ContractStatuses.RevisionRequested, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// AC02: Hợp đồng chỉ được phép gửi trình duyệt khi đang ở trạng thái Draft.
-    /// </summary>
+    // AC02: Chi gui trinh duyet khi hop dong dang o trang thai Draft
     public static bool CanSubmitState(string status)
     {
         return string.Equals(status, ContractStatuses.Draft, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// CTR-03: Không được chuyển trực tiếp từ Draft sang Approved.
-    /// </summary>
+    // CTR-03: Khong duoc chuyen truc tiep tu Draft sang Approved
     public static bool IsDirectDraftToApproved(string currentStatus, string targetStatus)
     {
         return string.Equals(currentStatus, ContractStatuses.Draft, StringComparison.OrdinalIgnoreCase)
             && string.Equals(targetStatus, ContractStatuses.Approved, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// CTR-02: Kiểm tra đầy đủ điều kiện để gửi hợp đồng trình duyệt.
-    /// Trả về danh sách các điều kiện chưa đạt (rỗng nghĩa là hợp lệ).
-    /// </summary>
+    // CTR-02: Kiem tra dieu kien gui trinh duyet, tra ve danh sach dieu kien con thieu
     public static List<string> ValidateCtr02ForSubmit(Contract contract)
     {
         List<string> unmetConditions = new();
