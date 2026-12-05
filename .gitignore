@@ -23,6 +23,7 @@ secrets.json
 # Test results & logs
 TestResults/
 *.trx
+!docs/test-results/*.trx
 *.log
 
 # OS files

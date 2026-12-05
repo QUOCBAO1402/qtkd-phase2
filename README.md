@@ -1,12 +1,13 @@
-# QTKD — Hệ thống Quản trị Kinh doanh (Phase 2 · Tuần 05–06)
+# QTKD — Hệ thống Quản trị Kinh doanh (Phase 2 · Tuần 05–07)
 
-Project **ASP.NET Core Web API (.NET 10)** kết nối **PostgreSQL** bằng **Entity Framework Core**, xây dựng hệ thống Quản trị Kinh doanh (Công ty ABC — dịch vụ logistics & khai thác cảng) xuyên suốt Phase 2 trên cùng một Git repository.
+Project **ASP.NET Core Web API (.NET 10)** kết nối **PostgreSQL** bằng **Entity Framework Core** kèm bộ kiểm thử tự động **xUnit**, xây dựng xuyên suốt Phase 2 trên cùng một Git repository.
 
 - **Git Repository:** https://github.com/QUOCBAO1402/qtkd-phase2
-- **Công nghệ:** C# · .NET 10 · ASP.NET Core Web API · EF Core 10 · PostgreSQL · Swagger (Swashbuckle)
-- **Tiến trình thực hiện:**
+- **Công nghệ:** C# · .NET 10 · ASP.NET Core Web API · EF Core 10 · PostgreSQL · Swagger · xUnit
+- **Tiến trình xuyên suốt 3 tuần:**
   - **Tuần 05:** Khởi tạo solution phân tầng, 4 entity (`Customer`, `Contract`, `PriceList`, `PriceItem`), migration `InitialCreate`, seed dữ liệu mẫu và API đọc dữ liệu.
-  - **Tuần 06 (hiện tại):** Mở rộng chức năng tạo/cập nhật cho **Customer**, **Contract**, **Pricing** (`PriceList` / `PriceItem`), bổ sung migration `AddContractSubmissions` và hoàn thiện nghiệp vụ **US03 — Gửi hợp đồng trình duyệt** kèm các quy tắc `CTR-01`, `CTR-02`, `CTR-03` và `AC01–AC05`.
+  - **Tuần 06:** Hoàn thiện API cho **Customer**, **Contract (US03 & `CTR-01..03`, `AC01–AC05`)**, **Pricing**, bổ sung migration `AddContractSubmissions` và tài liệu API/đối chiếu.
+  - **Tuần 07 (hoàn thiện):** Tạo project xUnit `tests/QTKD.Tests` tách riêng **Unit Test** và **Integration Test** (dùng database kiểm thử riêng), tự động hóa **8/8 `TC01–TC08`**, phát hiện & sửa lỗi ngày hiệu lực mặc định (`commit 2482154`) và xuất minh chứng `.trx`.
 
 ---
 
@@ -18,26 +19,22 @@ Project **ASP.NET Core Web API (.NET 10)** kết nối **PostgreSQL** bằng **E
 ├── README.md
 ├── .gitignore
 ├── docs/
-│   ├── architecture.md       # Sơ đồ thành phần solution, ERD và đối chiếu Phase 1
-│   ├── api-and-us03.md       # Danh sách API mẫu, đặc tả US03/AC01–AC05 & bảng đối chiếu CTR-01–03
-│   └── verify-db.sql         # Câu lệnh SQL kiểm tra bảng, PK/FK và dữ liệu trong PostgreSQL
-└── src/
-    └── QTKD.Api/
-        ├── Controllers/      # CustomersController, ContractsController, PriceListsController
-        ├── DTOs/             # Request/Response DTO cho Customer, Contract, Submit, PriceList
-        ├── Services/         # CustomerService, ContractService, PriceListService, ContractBusinessRules
-        ├── Repositories/     # CustomerRepository, ContractRepository, PriceListRepository
-        ├── Models/           # Customer, Contract, ContractSubmission, PriceList, PriceItem, QtkdStatuses
-        ├── Exceptions/       # ValidationException, ForbiddenException, NotFoundException, ConflictException
-        ├── Data/             # QtkdDbContext, QtkdDbSeeder
-        ├── Middleware/       # ApiExceptionMiddleware (chuẩn hóa JSON lỗi 400/403/404/409/500)
-        ├── Migrations/       # InitialCreate, AddContractSubmissions
-        ├── QTKD.Api.http     # Bộ request demo đầy đủ Tuần 06
-        └── Program.cs
+│   ├── architecture.md               # Sơ đồ thành phần solution, ERD & đối chiếu Phase 1
+│   ├── api-and-us03.md               # Danh sách API mẫu, đặc tả US03/AC01–AC05 & bảng đối chiếu CTR-01–03
+│   ├── test-report.md                # Bảng kết quả TC01–TC08, báo cáo lỗi đã sửa & minh chứng kiểm thử
+│   ├── test-results/
+│   │   └── th7-test-results.trx      # File kết quả chạy dotnet test (37/37 Passed)
+│   └── verify-db.sql                 # Câu lệnh SQL đối chiếu nhanh trong PostgreSQL
+├── src/
+│   └── QTKD.Api/                     # ASP.NET Core Web API (Controllers, Services, Repositories, Data, Migrations...)
+└── tests/
+    └── QTKD.Tests/
+        ├── UnitTests/
+        │   └── ContractBusinessRulesTests.cs
+        └── IntegrationTests/
+            ├── QtkdWebApplicationFactory.cs
+            └── QtkdApiIntegrationTests.cs
 ```
-
-- Kiến trúc phân tầng & ERD: [docs/architecture.md](docs/architecture.md)
-- Tài liệu API, US03 (`AC01–AC05`), giả định/giới hạn & bảng đối chiếu `CTR-01–03`: [docs/api-and-us03.md](docs/api-and-us03.md)
 
 ---
 
@@ -53,54 +50,45 @@ dotnet tool install --global dotnet-ef --version 10.0.3
 
 ---
 
-## 3. Hướng dẫn cấu hình & chạy trên máy mới
+## 3. Quy trình Demo cuối (`clone → cấu hình → migration → chạy API → chạy test`)
 
-### Bước 1: Tạo database trong PostgreSQL
-Tạo database trống tên `qtkd_db` trong **pgAdmin** hoặc **psql**:
-
-```sql
-CREATE DATABASE qtkd_db;
+### Bước 1: Clone repository
+```powershell
+git clone https://github.com/QUOCBAO1402/qtkd-phase2.git
+cd qtkd-phase2
 ```
 
-### Bước 2: Cấu hình chuỗi kết nối PostgreSQL qua User Secrets (không lưu mật khẩu lên Git)
-Tại thư mục gốc repository (thay `MAT_KHAU_CUA_BAN` bằng mật khẩu PostgreSQL trên máy của bạn):
+### Bước 2: Tạo database PostgreSQL & cấu hình User Secrets (không lưu mật khẩu lên Git)
+Tạo database trống tên `qtkd_db` trong **pgAdmin** (hoặc `psql`), sau đó lưu chuỗi kết nối bằng User Secrets *(thay `MAT_KHAU_CUA_BAN` bằng mật khẩu máy của bạn)*:
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:QtkdDb" "Host=localhost;Port=5432;Database=qtkd_db;Username=postgres;Password=MAT_KHAU_CUA_BAN" --project src/QTKD.Api
 ```
 
-### Bước 3: Áp dụng toàn bộ EF Core Migrations (`InitialCreate` + `AddContractSubmissions`)
-
+### Bước 3: Áp dụng EF Core Migrations (`InitialCreate` + `AddContractSubmissions`)
 ```powershell
 dotnet ef database update --project src/QTKD.Api --startup-project src/QTKD.Api
 ```
 
-### Bước 4: Khởi động Web API
-
+### Bước 4: Khởi động Web API & kiểm thử trên Swagger
 ```powershell
 dotnet run --project src/QTKD.Api
 ```
+Mở **Swagger UI** tại `http://localhost:5095/swagger` để kiểm tra lại toàn bộ luồng Tuần 06 (tạo Customer → tạo Contract Draft → gửi khi thiếu dữ liệu `400` → bổ sung qua `PUT` → gửi lại thành công `200 PendingApproval` → gửi lặp không tạo trùng → sửa ở `PendingApproval` bị chặn `409`).
 
-Mở **Swagger UI** tại `http://localhost:5095/swagger`. Khi database đang trống, `QtkdDbSeeder` tự động nạp 2 Customer (*Công ty Minh Phát*, *Công ty TNHH Vận tải Hải Đăng*), 1 Contract `Draft` (`HD-2026-018`, chưa có `AttachmentUrl`) và 1 `PriceList` có 2 `PriceItem`.
+### Bước 5: Chạy toàn bộ bộ kiểm thử tự động xUnit (`Unit Tests` + `Integration Tests`)
+```powershell
+dotnet test QTKD.sln
+```
+Hoặc xuất file kết quả `.trx`:
+```powershell
+dotnet test QTKD.sln --logger "trx;LogFileName=th7-test-results.trx" --results-directory "docs/test-results"
+```
+> Integration tests sử dụng **database kiểm thử SQLite in-memory riêng biệt** (`QtkdWebApplicationFactory`), hoàn toàn không chạm tới database `qtkd_db` chính.
 
 ---
 
-## 4. Tóm tắt API Tuần 06
-
-| Nhóm | Method | Endpoint | Chức năng & quy tắc chính |
-| --- | --- | --- | --- |
-| **Customer** | `GET` | `/api/customers` | Xem danh sách khách hàng |
-| **Customer** | `GET` | `/api/customers/{id}` | Xem chi tiết khách hàng |
-| **Customer** | `POST` | `/api/customers` | Tạo khách hàng (validate mã, tên, MST, không trùng `CustomerCode`) |
-| **Customer** | `PUT` | `/api/customers/{id}` | Cập nhật khách hàng |
-| **Contract** | `GET` | `/api/contracts` | Xem danh sách hợp đồng |
-| **Contract** | `GET` | `/api/contracts/{id}` | Xem chi tiết hợp đồng |
-| **Contract** | `POST` | `/api/contracts` | Tạo hợp đồng `Draft` (kiểm tra Customer `Active`, ngày hiệu lực, cấm `Approved` theo `CTR-03`) |
-| **Contract** | `PUT` | `/api/contracts/{id}` | Cập nhật hợp đồng (`CTR-01`: chỉ sửa ở `Draft`/`RevisionRequested`; `CTR-03`: cấm đổi thẳng `Approved`) |
-| **Contract** | `POST` | `/api/contracts/{id}/submit` | **US03:** Gửi hợp đồng trình duyệt (`AC01–AC05`, `CTR-02`, `CTR-03`, hỗ trợ `Idempotency-Key` & `X-User-Role`) |
-| **Contract** | `GET` | `/api/contracts/{id}/submissions` | Xem lịch sử bản ghi phê duyệt mô phỏng của hợp đồng |
-| **Pricing** | `GET` / `POST` | `/api/pricelists` | Xem danh sách / tạo mới bảng giá (kiểm tra `PRC-02` ngày hiệu lực) |
-| **Pricing** | `GET` | `/api/pricelists/{id}` | Xem chi tiết bảng giá kèm `PriceItems` |
-| **Pricing** | `GET` / `POST` | `/api/pricelists/{id}/items` | Xem / thêm `PriceItem` (kiểm tra `UnitPrice > 0`, không trùng `ServiceCode` trong cùng bảng giá) |
-
-Xem chi tiết request/response mẫu, luồng demo thành công/thất bại và bảng đối chiếu `US03 / CTR-01–03` tại [docs/api-and-us03.md](docs/api-and-us03.md).
+## 4. Tài liệu chi tiết kèm theo
+- Kiến trúc & ERD: [docs/architecture.md](docs/architecture.md)
+- Tài liệu API, US03 (`AC01–AC05`) & bảng đối chiếu `CTR-01–03`: [docs/api-and-us03.md](docs/api-and-us03.md)
+- Báo cáo kiểm thử (`TC01–TC08`), lỗi đã sửa & minh chứng `.trx`: [docs/test-report.md](docs/test-report.md)
