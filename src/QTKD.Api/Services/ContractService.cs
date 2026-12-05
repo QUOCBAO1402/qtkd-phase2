@@ -276,7 +276,11 @@ public class ContractService : IContractService
             errors.Add("Số hợp đồng (ContractNo) không được để trống.");
         }
 
-        if (startDate > endDate)
+        if (startDate == default || endDate == default)
+        {
+            errors.Add("Ngày hiệu lực hợp đồng (StartDate và EndDate) không được để trống.");
+        }
+        else if (startDate > endDate)
         {
             errors.Add("Ngày bắt đầu (StartDate) phải nhỏ hơn hoặc bằng ngày kết thúc (EndDate).");
         }

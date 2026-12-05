@@ -51,7 +51,11 @@ public static class ContractBusinessRules
             unmetConditions.Add($"Khách hàng '{contract.Customer.Name}' đang ở trạng thái '{contract.Customer.Status}', không hợp lệ để gửi duyệt (phải là Active).");
         }
 
-        if (contract.StartDate > contract.EndDate)
+        if (contract.StartDate == default || contract.EndDate == default)
+        {
+            unmetConditions.Add("Thiếu ngày hiệu lực hợp đồng (StartDate và EndDate không được để trống).");
+        }
+        else if (contract.StartDate > contract.EndDate)
         {
             unmetConditions.Add("Thời gian hiệu lực không hợp lệ: ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.");
         }
