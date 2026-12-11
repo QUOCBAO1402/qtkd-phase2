@@ -65,8 +65,9 @@ Tạo database trống tên `qtkd_db` trong **pgAdmin** (hoặc `psql`), sau đ�
 dotnet user-secrets set "ConnectionStrings:QtkdDb" "Host=localhost;Port=5432;Database=qtkd_db;Username=postgres;Password=MAT_KHAU_CUA_BAN" --project src/QTKD.Api
 ```
 
-### Bước 3: Áp dụng EF Core Migrations (`InitialCreate` + `AddContractSubmissions`)
+### Bước 3: Khôi phục gói NuGet & Áp dụng EF Core Migrations (`InitialCreate` + `AddContractSubmissions`)
 ```powershell
+dotnet restore
 dotnet ef database update --project src/QTKD.Api --startup-project src/QTKD.Api
 ```
 
